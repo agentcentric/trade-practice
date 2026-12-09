@@ -1,0 +1,18 @@
+# How the factory builds, tests and deploys this product. Read by agents and workflows.
+product: trade-practice
+components:
+  frontend:
+    path: frontend
+    install: npm ci
+    checks: [npm run lint, npm run typecheck, npm test, npm run build]
+  backend:
+    path: backend
+    install: uv sync --frozen
+    checks: [uv run ruff check ., uv run ruff format --check ., uv run mypy app, uv run pytest -q]
+environments:
+  staging:
+    deploy: .github/workflows/deploy-staging.yml
+    approval: none # deploys on every green merge to main
+  production:
+    deploy: null # added in phase 1 once staging is proven
+    approval: ryan

@@ -1,0 +1,4 @@
+# Changes to automation, guardrails and ownership always need Ryan's review.
+/.github/      @agentcentric
+/AGENTS.md     @agentcentric
+/factory.yml   @agentcentric
