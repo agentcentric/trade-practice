@@ -23,3 +23,19 @@ cd frontend && npm install && npm run dev
 
 After that, every green merge to `main` deploys to
 https://staging.trade-practice-2nk.pages.dev.
+
+## Factory agents
+
+1. Open an issue describing an idea, then add the label `agent:plan`.
+   The planner agent comments a spec. Comment on the issue to have it revised.
+2. When the spec is right, add `agent:approved`. The coding agent (OpenHands)
+   implements it and opens a PR from `agent/issue-N`.
+3. CI and the reviewer agent run on the PR. You review and merge.
+4. Merging deploys to staging.
+
+Set `FACTORY_PAUSED` to `true` under Settings → Secrets and variables → Actions →
+Variables to stop all agents.
+
+One-time setup: a GitHub App for the agents (`AGENT_APP_ID` variable and
+`AGENT_APP_PRIVATE_KEY` secret) and `VENICE_API_KEY`, all in a GitHub Environment
+named `agents`.
