@@ -22,6 +22,7 @@ agents:
   coder: openhands 1.16.0 (headless)
   labels:
     plan: agent:plan # Ryan adds to an idea issue; planner posts a spec
+    ui: ui # planner also publishes a clickable mockup at mock-N.<pages domain>
     approved: agent:approved # gate 1; coding agent opens a PR
   kill_switch: repo variable FACTORY_PAUSED=true
   limits:

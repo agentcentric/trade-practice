@@ -33,7 +33,9 @@ required reviewer.
 
 1. Open an issue describing an idea, then add the label `agent:plan`.
    The planner agent comments a spec. Comment on the issue to have it revised.
-2. When the spec is right, add `agent:approved`. The coding agent (OpenHands)
+   For UI changes, also add `ui`: the planner then publishes a clickable mockup at
+   `https://mock-N.trade-practice-2nk.pages.dev`, revised along with the spec.
+2. When the spec (and mockup) are right, add `agent:approved`. The coding agent (OpenHands)
    implements it and opens a PR from `agent/issue-N`.
 3. CI, the reviewer agent and a preview deploy run on the PR. You check the preview
    and merge.
