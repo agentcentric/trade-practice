@@ -1,0 +1,54 @@
+name: Agent - plan
+
+# Gate 0 -> 1: Ryan labels an idea issue `agent:plan`; the planner posts a spec.
+# Ryan's comments on that issue make the planner revise it. Approval is the
+# `agent:approved` label, handled by agent-code.yml.
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-plan-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  plan:
+    if: >-
+      vars.FACTORY_PAUSED != 'true' &&
+      !github.event.issue.pull_request &&
+      github.event.sender.login == github.repository_owner &&
+      (
+        (github.event_name == 'issues' && github.event.label.name == 'agent:plan') ||
+        (github.event_name == 'issue_comment' &&
+         contains(github.event.issue.labels.*.name, 'agent:plan') &&
+         !contains(github.event.issue.labels.*.name, 'agent:approved'))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: agents
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/create-github-app-token@v2
+        id: app
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r .factory/requirements.txt
+      - run: python .factory/agents/planner.py
+        env:
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          OWNER_LOGIN: ${{ github.repository_owner }}
+          LLM_BASE_URL: https://api.venice.ai/api/v1
+          LLM_API_KEY: ${{ secrets.VENICE_API_KEY }}
+          LLM_MODEL: ${{ vars.AGENT_MODEL || 'qwen3-coder-480b-a35b-instruct-turbo' }}
