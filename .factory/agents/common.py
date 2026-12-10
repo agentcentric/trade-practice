@@ -17,6 +17,26 @@ API = "https://api.github.com"
 # Hidden markers let agents find their own earlier comments.
 PLANNER_MARK = "<!-- factory:planner -->"
 REVIEWER_MARK = "<!-- factory:reviewer -->"
+MOCKUP_START = "<!-- factory:mockup -->"
+MOCKUP_END = "<!-- /factory:mockup -->"
+PAGES_DOMAIN = "trade-practice-2nk.pages.dev"
+
+
+def mockup_url(number: int) -> str:
+    return f"https://mock-{number}.{PAGES_DOMAIN}"
+
+
+def has_label(issue: dict[str, Any], name: str) -> bool:
+    return any(label["name"] == name for label in issue.get("labels", []))
+
+
+def extract_html(text: str) -> str:
+    """Model output to a bare HTML document, dropping any markdown fence."""
+    text = text.strip()
+    if text.startswith("```"):
+        text = text.split("\n", 1)[1] if "\n" in text else ""
+        text = text.rsplit("```", 1)[0]
+    return text.strip()
 
 
 def env(name: str, default: str | None = None) -> str:
