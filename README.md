@@ -13,16 +13,21 @@ cd backend && uv sync && uv run uvicorn app.main:app --reload
 cd frontend && npm install && npm run dev
 ```
 
-## Staging setup (one time)
+## Environments
 
-1. Create a Fly.io app: `cd backend && fly apps create trade-practice-api-staging`
-2. Create a Cloudflare Pages project named `trade-practice` (Direct Upload). Cloudflare gave it the
-   subdomain `trade-practice-2nk.pages.dev` because `trade-practice` was taken.
-3. In GitHub, add an Environment named `staging` with secrets
-   `FLY_API_TOKEN`, `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+| Environment | When it deploys | Frontend | Backend |
+| --- | --- | --- | --- |
+| preview | Every PR push | `https://pr-N.trade-practice-2nk.pages.dev` | `trade-practice-api-staging` (shared, newest PR wins) |
+| production | After CI passes on `main` and Ryan approves the run | `https://trade-practice-2nk.pages.dev` | `trade-practice-api` |
 
-After that, every green merge to `main` deploys to
-https://staging.trade-practice-2nk.pages.dev.
+Cloudflare named the Pages project's subdomain `trade-practice-2nk` because
+`trade-practice` was taken. The preview backend reuses the Fly app first created for
+staging.
+
+One-time setup: GitHub Environments `preview` and `production`, each with
+`FLY_API_TOKEN` (a deploy token for that environment's Fly app),
+`CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. `production` has Ryan as a
+required reviewer.
 
 ## Factory agents
 
@@ -30,8 +35,9 @@ https://staging.trade-practice-2nk.pages.dev.
    The planner agent comments a spec. Comment on the issue to have it revised.
 2. When the spec is right, add `agent:approved`. The coding agent (OpenHands)
    implements it and opens a PR from `agent/issue-N`.
-3. CI and the reviewer agent run on the PR. You review and merge.
-4. Merging deploys to staging.
+3. CI, the reviewer agent and a preview deploy run on the PR. You check the preview
+   and merge.
+4. Merging deploys to production once you approve the run.
 
 Set `FACTORY_PAUSED` to `true` under Settings → Secrets and variables → Actions →
 Variables to stop all agents.
