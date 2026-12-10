@@ -6,7 +6,7 @@ primary_region = "ord"
   dockerfile = "Dockerfile"
 
 [env]
-  CORS_ORIGINS = "https://staging.trade-practice.pages.dev"
+  CORS_ORIGINS = "https://staging.trade-practice-2nk.pages.dev"
 
 [http_service]
   internal_port = 8080
