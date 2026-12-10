@@ -10,9 +10,9 @@ components:
     install: uv sync --frozen
     checks: [uv run ruff check ., uv run ruff format --check ., uv run mypy app, uv run pytest -q]
 environments:
-  staging:
-    deploy: .github/workflows/deploy-staging.yml
-    approval: none # deploys on every green merge to main
+  preview:
+    deploy: .github/workflows/deploy-preview.yml
+    approval: none # every PR push; Ryan checks it before merging (gate 2)
   production:
-    deploy: null # added in phase 1 once staging is proven
-    approval: ryan
+    deploy: .github/workflows/deploy-production.yml
+    approval: ryan # required reviewer on the production environment (gate 3)
