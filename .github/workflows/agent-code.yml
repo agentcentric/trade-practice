@@ -1,0 +1,96 @@
+name: Agent - code
+
+# Gate 1: Ryan adds `agent:approved` to a planned issue. OpenHands implements the
+# spec, then this workflow (not the agent) commits, pushes and opens the PR.
+on:
+  issues:
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-code-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  code:
+    if: >-
+      vars.FACTORY_PAUSED != 'true' &&
+      github.event.label.name == 'agent:approved' &&
+      github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    environment: agents
+    env:
+      ISSUE_NUMBER: ${{ github.event.issue.number }}
+      BRANCH: agent/issue-${{ github.event.issue.number }}
+    steps:
+      # The agent never gets a GitHub token: no stored credentials in the checkout.
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/create-github-app-token@v2
+        id: app
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: astral-sh/setup-uv@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r .factory/requirements.txt
+      - name: Build task from the approved spec
+        run: python .factory/agents/coder_task.py "$RUNNER_TEMP/task.md"
+        env:
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+
+      - name: Install OpenHands
+        run: uv tool install openhands==1.16.0 --python 3.12
+      - name: Run coding agent
+        timeout-minutes: 30
+        run: openhands --headless --override-with-envs -f "$RUNNER_TEMP/task.md"
+        env:
+          LLM_BASE_URL: https://api.venice.ai/api/v1
+          LLM_API_KEY: ${{ secrets.VENICE_API_KEY }}
+          LLM_MODEL: openai/${{ vars.AGENT_MODEL || 'qwen3-coder-480b-a35b-instruct-turbo' }}
+
+      - name: Check the agent's changes
+        id: changes
+        run: |
+          summary=".factory-summary.md"
+          if [ -f "$summary" ]; then mv "$summary" "$RUNNER_TEMP/summary.md"; else echo "_No summary written._" > "$RUNNER_TEMP/summary.md"; fi
+          changed=$(git status --porcelain | awk '{print $2}')
+          if [ -z "$changed" ]; then echo "::error::The agent made no changes"; exit 1; fi
+          echo "$changed"
+          if echo "$changed" | grep -E '^(\.github/|\.factory/|AGENTS\.md|factory\.yml)'; then
+            echo "::error::The agent changed protected paths"; exit 1
+          fi
+
+      - name: Commit, push and open PR
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TITLE: ${{ github.event.issue.title }}
+        run: |
+          git config user.name "trade-practice-agent[bot]"
+          git config user.email "agent@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add -A
+          git commit -q -m "$TITLE (#$ISSUE_NUMBER)" -m "Implemented by the coding agent from the approved spec."
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "$BRANCH"
+          { echo "Closes #$ISSUE_NUMBER"; echo; cat "$RUNNER_TEMP/summary.md"; } > "$RUNNER_TEMP/body.md"
+          url=$(gh pr create --base main --head "$BRANCH" --title "$TITLE" --body-file "$RUNNER_TEMP/body.md")
+          gh pr edit "$url" --add-reviewer "$GITHUB_REPOSITORY_OWNER" --add-assignee "$GITHUB_REPOSITORY_OWNER" || true
+          gh issue comment "$ISSUE_NUMBER" --body "Coding agent opened $url"
+
+      - name: Report failure on the issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: >-
+          gh issue comment "$ISSUE_NUMBER" --body "Coding agent run failed:
+          ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}.
+          Remove and re-add \`agent:approved\` to retry."

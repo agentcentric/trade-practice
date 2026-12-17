@@ -12,6 +12,8 @@ app = FastAPI(title="trade-practice API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o for o in os.environ.get("CORS_ORIGINS", "http://localhost:5173").split(",") if o],
+    # Preview frontends get one URL per PR, e.g. https://pr-12.trade-practice-2nk.pages.dev
+    allow_origin_regex=os.environ.get("CORS_ORIGIN_REGEX") or None,
     allow_methods=["GET"],
 )
 

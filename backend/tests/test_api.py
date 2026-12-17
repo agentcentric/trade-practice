@@ -62,3 +62,8 @@ def test_empty_provider_result_is_502_and_not_cached(monkeypatch: pytest.MonkeyP
     monkeypatch.setattr(data, "fetch_frame", lambda symbol, interval: pd.DataFrame())
     assert client.get("/api/bars").status_code == 502
     assert data._cache == {}
+
+
+def test_cors_allows_configured_origin() -> None:
+    res = client.get("/api/health", headers={"Origin": "http://localhost:5173"})
+    assert res.headers["access-control-allow-origin"] == "http://localhost:5173"

@@ -1,0 +1,40 @@
+name: Agent - review
+
+# Reviews pull requests the coding agent opened. Ryan merges (gate 2).
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agent-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  review:
+    if: vars.FACTORY_PAUSED != 'true' && startsWith(github.head_ref, 'agent/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: agents
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/create-github-app-token@v2
+        id: app
+        with:
+          app-id: ${{ vars.AGENT_APP_ID }}
+          private-key: ${{ secrets.AGENT_APP_PRIVATE_KEY }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r .factory/requirements.txt
+      - run: python .factory/agents/reviewer.py
+        env:
+          GITHUB_TOKEN: ${{ steps.app.outputs.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          LLM_BASE_URL: https://api.venice.ai/api/v1
+          LLM_API_KEY: ${{ secrets.VENICE_API_KEY }}
+          LLM_MODEL: ${{ vars.AGENT_MODEL || 'qwen3-coder-480b-a35b-instruct-turbo' }}
