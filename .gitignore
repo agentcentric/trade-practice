@@ -8,3 +8,25 @@ __pycache__/
 .env
 .env.*
 *.tsbuildinfo
+
+# Cloudflare Wrangler: local cache/state and local secrets
+.wrangler/
+.dev.vars
+.dev.vars.*
+
+# Test coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage/
+
+# Logs
+*.log
+
+# Editor and OS files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
